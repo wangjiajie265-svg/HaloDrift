@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>HaloDrift · 横纹校正台</title>
+    <style>
+      /* design.css */
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 42 42" width="40" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="3">
+            <circle cx="21" cy="21" r="18" stroke-dasharray="52 5" transform="rotate(-25 21 21)" />
+            <path d="M8 21H34M12 14H30M12 28H30" />
+          </g></svg
+        >HaloDrift
+      </div>
+      <nav>
+        <button id="help">使用说明</button><button id="demo">载入示例</button
+        ><button id="open" class="solid">＋ 打开视频</button>
+      </nav>
+      <input id="file" type="file" accept="video/*" hidden />
+    </header>
+    <main>
+      <div class="top">
+        <div>
+          <span class="eyebrow">BANDING LAB　/　01</span>
+          <h1>横纹校正台</h1>
+        </div>
+        <div id="status" role="status">正在准备示例</div>
+      </div>
+      <div class="workspace">
+        <section class="viewer">
+          <div class="meta"><span id="name"></span><span id="format"></span></div>
+          <div id="preview">
+            <canvas id="image" width="960" height="540" aria-label="视频画面分屏比较"></canvas>
+            <div class="label orig" id="left">原片</div>
+            <div class="label fix" id="right">校正</div>
+            <div id="divider"><i>‹　›</i></div>
+            <input id="split" value="46" type="range" min="0" max="100" aria-label="调整分屏位置" />
+          </div>
+          <div class="controls">
+            <button id="play" aria-label="播放或暂停">▶</button>
+            <div id="ticker"><span id="frame"></span><small id="count"></small></div>
+            <div class="timeline">
+              <canvas id="line" width="1200" height="84"></canvas>
+              <div id="marker"></div>
+              <input id="time" type="range" value="0" min="0" max="31" step="1" aria-label="切换预览帧" />
+            </div>
+            <button id="reset" title="回到首帧" aria-label="回到首帧">↺</button>
+          </div>
+          <div class="modes">
+            <div>
+              <button data-mode="raw">原片</button><button data-mode="split">分屏</button
+              ><button data-mode="fix">校正</button><button data-mode="map">增益图</button>
+            </div>
+            <span>← →　逐帧</span>
+          </div>
+        </section>
+        <aside>
+          <div class="analysis">
+            <div class="sectionTitle">
+              <h2>条纹轨迹</h2>
+              <span id="fit"></span>
+            </div>
+            <div class="trajectory">
+              <svg viewBox="0 0 160 160" id="orbit" role="img" aria-label="每帧拟合的条纹幅度和相位"></svg>
+              <div class="values">
+                <small>每幅周期</small><strong id="freq"></strong><small>相位跨度</small
+                ><strong id="arc"></strong>
+              </div>
+            </div>
+            <div class="key"><i></i> 实测相位 <i></i> 拟合圆</div>
+          </div>
+          <div class="adjust">
+            <div class="sectionTitle">
+              <h2>校正强度</h2>
+              <output id="value" for="amount"></output>
+            </div>
+            <input type="range" id="amount" value="100" min="0" max="100" aria-label="校正强度" />
+            <div class="verification">
+              <div>保留列残差降幅 <button id="why" title="了解检验方式">?</button></div>
+              <b id="drop"></b>
+            </div>
+            <div class="bars">
+              <div><span>前</span><i></i><code id="before"></code></div>
+              <div><span>后</span><i id="bar"></i><code id="after"></code></div>
+            </div>
+            <p id="detail"></p>
+          </div>
+        </aside>
+      </div>
+      <footer>
+        <div>
+          <b>导出预览</b><span>前 4 秒内等间隔取样，短片无声。完整帧率请用项目中的命令行工具。</span>
+        </div>
+        <div class="actions">
+          <button id="json">分析 JSON</button><button id="png">当前帧 PNG</button
+          ><button class="solid" id="export">短片 WebM ↓</button>
+        </div>
+      </footer>
+    </main>
+    <dialog id="guide">
+      <form method="dialog"><button>关闭 ×</button></form>
+      <h2>怎样获得可信的结果</h2>
+      <h3>01　找一个固定镜头</h3>
+      <p>
+        导入浏览器能解码的普通 SDR 视频。选择机位不动、照明均匀、明暗横纹上下移动的片段。前 4
+        秒会均匀抽取最多 40 帧，画面缩至 960 × 540 以内。画面仅在本地处理，网页不上传文件。
+      </p>
+      <h3>02　看圆弧和独立检验</h3>
+      <p>
+        算法假设横纹由单个强度稳定的正弦波引起。每帧得到一个点。圆心用于估算首帧中原有的条纹。若相位变化太小、画面太暗、镜头移动或存在复杂照明，可能无法可靠分离。
+      </p>
+      <p>
+        每三列采样中留出一列用于检验。条形图显示这些列相对首帧的逐行对数亮度差去除整体偏移后的均方根。它反映随时间变化的残差，无法检测始终静止的条纹。仍需逐帧检查高光和纹理。
+      </p>
+      <h3>03　比较并导出</h3>
+      <p>
+        拖动中线对比同一帧。增益图中暖色表示压暗，绿色表示提亮。强度可以逐步调低。PNG 和 WebM
+        导出完整校正画面，保留分屏仅用于预览。JSON
+        包含分析系数，不含视频和文件名。检测不足时只保留原图和分析报告。
+      </p>
+    </dialog>
+    <script>
+      /* core.js */
+    </script>
+    <script>
+      /* demo.js */
+    </script>
+    <script>
+      /* video.js */
+    </script>
+    <script>
+      /* app.js */
+    </script>
+  </body>
+</html>
